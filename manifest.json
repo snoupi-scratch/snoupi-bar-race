@@ -1,0 +1,18 @@
+{
+  "name": "Snoupi Bar Race",
+  "short_name": "Snoupi Race",
+  "description": "Crée ton classement animé de Scratchers !",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#11141d",
+  "theme_color": "#ed583c",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

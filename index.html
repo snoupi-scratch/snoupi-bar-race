@@ -1,0 +1,1104 @@
+
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ed583c">
+<link rel="manifest" href="./manifest.json">
+<title>Snoupi Bar Race V6</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#11141d;
+  --panel:#1d2432;
+  --line:#364258;
+  --muted:#aeb8ca;
+  --accent:#ff7057;
+}
+*{box-sizing:border-box}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:#f5f6fb;
+  font:15px system-ui;
+  overflow-x:hidden;
+}
+
+/* PAGE FORMAT TÉLÉPHONE */
+header{
+  width:100%;
+  max-width:450px;
+  margin:auto;
+  padding:18px;
+  background:#252e40;
+}
+
+h1{margin:0;font-size:23px}
+header p,.hint{color:var(--muted);font-size:13px}
+
+main{
+  width:100%;
+  max-width:450px;
+  margin:auto;
+  padding:12px;
+  display:grid;
+  gap:12px;
+  min-width:0;
+}
+
+.card{
+  min-width:0;
+  width:100%;
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:13px;
+  overflow:hidden;
+}
+
+h2{font-size:17px;margin:0 0 10px}
+
+button,.file{
+  background:#303b50;
+  color:white;
+  border:1px solid #485671;
+  border-radius:9px;
+  padding:9px 12px;
+  font-weight:650;
+  cursor:pointer;
+}
+
+button.main{
+  background:var(--accent);
+  color:#24120e;
+  border-color:var(--accent);
+}
+
+button:disabled{opacity:.5}
+
+input,select{
+  background:#101622;
+  color:white;
+  border:1px solid var(--line);
+  border-radius:7px;
+  padding:8px;
+  max-width:100%;
+}
+
+input[type=range]{
+  width:100%;
+  accent-color:var(--accent);
+}
+
+.tools{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin:9px 0;
+}
+
+/* BARRES DE DÉFILEMENT */
+.scroll{
+  width:100%;
+  max-width:100%;
+  max-height:350px;
+  overflow:auto;
+  border:1px solid var(--line);
+  border-radius:9px;
+  scrollbar-width:thin;
+  scrollbar-color:#65738d #182131;
+}
+
+.scroll::-webkit-scrollbar,
+.people-scroll::-webkit-scrollbar{
+  width:9px;
+  height:9px;
+}
+
+.scroll::-webkit-scrollbar-track,
+.people-scroll::-webkit-scrollbar-track{
+  background:#182131;
+  border-radius:10px;
+}
+
+.scroll::-webkit-scrollbar-thumb,
+.people-scroll::-webkit-scrollbar-thumb{
+  background:#65738d;
+  border-radius:10px;
+}
+
+.scroll::-webkit-scrollbar-thumb:hover,
+.people-scroll::-webkit-scrollbar-thumb:hover{
+  background:#8998b2;
+}
+
+/* TABLEAU */
+table{
+  border-collapse:collapse;
+  width:max-content;
+  min-width:100%;
+  font-size:13px;
+}
+
+td,th{
+  padding:6px;
+  border-bottom:1px solid var(--line);
+  white-space:nowrap;
+}
+
+th{
+  background:#303b50;
+  position:sticky;
+  top:0;
+  z-index:2;
+}
+
+td input{width:90px}
+td:first-child input{width:125px}
+
+/* LISTE DES SCRATCHERS */
+.people-scroll{
+  max-height:320px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  border:1px solid var(--line);
+  border-radius:9px;
+  scrollbar-width:thin;
+  scrollbar-color:#65738d #182131;
+}
+
+.person{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:7px;
+  border-bottom:1px solid var(--line);
+  min-width:0;
+}
+
+.person img{
+  width:38px;
+  height:38px;
+  flex-shrink:0;
+  object-fit:cover;
+  border-radius:50%;
+  background:#364258;
+}
+
+.person input[type=text]{
+  flex:1;
+  min-width:0;
+  width:100%;
+}
+
+.person input[type=file]{display:none}
+
+.person button{
+  flex-shrink:0;
+  padding:8px;
+}
+
+.preview{
+  background:#0b0f17;
+  border-radius:10px;
+  padding:6px;
+  overflow:hidden;
+}
+
+canvas{
+  width:100%;
+  height:auto;
+  display:block;
+}
+
+.row{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  align-items:center;
+}
+
+.muted{color:var(--muted);font-size:12px}
+.step{color:var(--accent);font-weight:800;margin-right:5px}
+
+@media(max-width:600px){
+  main{padding:8px}
+  .card{padding:10px}
+}
+</style>
+</head>
+
+<body>
+<header>
+  <h1>🐶 Snoupi Bar Race</h1>
+  <p>Crée ton classement animé sans écrire une seule ligne de CSV.</p>
+</header>
+
+<main>
+
+<section class="card">
+  <h2><span class="step">1.</span> Aperçu</h2>
+  <div class="preview">
+    <canvas id="cv" width="1200" height="675"></canvas>
+  </div>
+  <div class="tools">
+    <button class="main" id="play">▶ Lire</button>
+    <button id="restart">↺ Recommencer</button>
+  </div>
+  <input id="seek" type="range" min="0" max="1000" value="0">
+  <div class="muted" id="dateLabel"></div>
+</section>
+
+<section class="card">
+  <h2><span class="step">2.</span> Tes Scratchers</h2>
+  <p class="hint">Ajoute un participant, change son nom et importe son avatar si tu veux.</p>
+
+  <div class="people-scroll">
+    <div id="people"></div>
+  </div>
+
+  <div class="tools">
+    <button id="addPerson">＋ Ajouter un Scratcher</button>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="step">3.</span> Tes dates et tes chiffres</h2>
+  <p class="hint">Remplis directement les cases du tableau : une ligne par date, une colonne par Scratcher.</p>
+
+  <div class="tools">
+    <button id="addDate">＋ Ajouter une date</button>
+    <button id="sample">↻ Recharger l'exemple</button>
+    <label class="file">
+      Importer un CSV existant
+      <input id="csv" type="file" accept=".csv,text/csv" hidden>
+    </label>
+  </div>
+
+  <div class="scroll">
+    <table id="data"></table>
+  </div>
+</section>
+
+<section class="card">
+  <h2><span class="step">4.</span> Réglages</h2>
+  <div class="row">
+    <label>Vitesse
+      <select id="speed">
+        <option value=".5">Lente</option>
+        <option value="1" selected>Normale</option>
+        <option value="1.5">Rapide</option>
+        <option value="2">Très rapide</option>
+      </select>
+    </label>
+    <label>Barres visibles
+      <select id="limit">
+        <option>5</option>
+        <option selected>10</option>
+        <option>15</option>
+        <option>20</option>
+        <option value="999">Toutes</option>
+      </select>
+    </label>
+  </div>
+  <p class="hint">Les barres se déplacent progressivement entre les classements. Les dépassements sont animés.</p>
+</section>
+
+<section class="card">
+  <h2><span class="step">5.</span> Export et sauvegarde</h2>
+  <div class="tools">
+    <button class="main" id="export">● Exporter la vidéo</button>
+    <button id="save">💾 Sauvegarder le projet</button>
+    <label class="file">
+      Ouvrir un projet
+      <input id="open" type="file" accept=".json,application/json" hidden>
+    </label>
+  </div>
+  <div class="muted" id="status">Prêt.</div>
+  <p class="hint">Tout fonctionne localement. L'export vidéo dépend de la compatibilité du navigateur Android.</p>
+</section>
+
+</main>
+
+<script>
+(()=>{
+'use strict';
+
+const $=id=>document.getElementById(id);
+const cv=$('cv');
+const ctx=cv.getContext('2d');
+
+const TOTAL_DURATION=6000;
+
+const names0=[
+  'Snoupi',
+  'Catoupi',
+  'DeltaFeur',
+  'Zorg06',
+  'Monkey-blue456'
+];
+
+const vals0=[
+  [12,8,18,5,3],
+  [20,16,24,12,9],
+  [35,28,30,19,17],
+  [48,42,45,33,26],
+  [65,58,59,48,39],
+  [82,75,77,66,54],
+  [105,91,96,81,73]
+];
+
+const dateNames=[
+  'Janvier 2024',
+  'Avril 2024',
+  'Juillet 2024',
+  'Octobre 2024',
+  'Janvier 2025',
+  'Avril 2025',
+  'Juillet 2025'
+];
+
+let people=[];
+let dates=[];
+let avatars={};
+let imageCache={};
+
+let pos=0;
+let playing=false;
+let raf=0;
+let last=0;
+let nextPersonId=1;
+
+function hueFromId(id){
+  return (Number(id)*67+8)%360;
+}
+
+function ease(t){
+  t=Math.max(0,Math.min(1,t));
+  return t*t*(3-2*t);
+}
+
+function reset(){
+  nextPersonId=1;
+
+  people=names0.map(name=>({
+    id:nextPersonId++,
+    name,
+    hue:hueFromId(nextPersonId-1)
+  }));
+
+  dates=dateNames.map((date,i)=>({
+    date,
+    v:vals0[i].slice()
+  }));
+
+  avatars={};
+  imageCache={};
+  pos=0;
+
+  stop();
+  render();
+}
+
+function avatarImage(personId){
+  if(!avatars[personId])return null;
+
+  if(imageCache[personId]){
+    return imageCache[personId];
+  }
+
+  const img=new Image();
+
+  img.onload=()=>{
+    draw();
+  };
+
+  img.src=avatars[personId];
+  imageCache[personId]=img;
+
+  return img;
+}
+
+function renderPeople(){
+  const root=$('people');
+  root.innerHTML='';
+
+  people.forEach((p,i)=>{
+    const row=document.createElement('div');
+    row.className='person';
+
+    const img=document.createElement('img');
+
+    if(avatars[p.id]){
+      img.src=avatars[p.id];
+    }else{
+      img.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="40" height="40"%3E%3Crect width="100%25" height="100%25" rx="20" fill="%23364258"/%3E%3Ctext x="50%25" y="58%25" text-anchor="middle" fill="white" font-size="18"%3E'+encodeURIComponent((p.name||'?')[0].toUpperCase())+'%3C/text%3E%3C/svg%3E';
+    }
+
+    const name=document.createElement('input');
+    name.type='text';
+    name.value=p.name;
+
+    name.onchange=()=>{
+      p.name=name.value||'Scratcher';
+      renderTable();
+      draw();
+    };
+
+    const f=document.createElement('input');
+    f.type='file';
+    f.accept='image/*';
+
+    f.onchange=()=>{
+      const file=f.files[0];
+      if(!file)return;
+
+      const reader=new FileReader();
+
+      reader.onload=()=>{
+        avatars[p.id]=reader.result;
+        delete imageCache[p.id];
+        renderPeople();
+        draw();
+      };
+
+      reader.readAsDataURL(file);
+    };
+
+    const b=document.createElement('button');
+    b.textContent='🖼 Image';
+    b.onclick=()=>f.click();
+
+    const del=document.createElement('button');
+    del.textContent='✕';
+
+    del.onclick=()=>{
+      if(people.length===1){
+        alert('Il faut garder au moins un participant.');
+        return;
+      }
+
+      people.splice(i,1);
+
+      dates.forEach(d=>{
+        d.v.splice(i,1);
+      });
+
+      delete avatars[p.id];
+      delete imageCache[p.id];
+
+      render();
+    };
+
+    row.append(img,name,f,b,del);
+    root.append(row);
+  });
+}
+
+function renderTable(){
+  const t=$('data');
+  t.innerHTML='';
+
+  const h=document.createElement('tr');
+
+  ['Date',...people.map(p=>p.name),''].forEach(x=>{
+    const th=document.createElement('th');
+    th.textContent=x;
+    h.append(th);
+  });
+
+  t.append(h);
+
+  dates.forEach((d,ri)=>{
+    const tr=document.createElement('tr');
+
+    const td=document.createElement('td');
+    const date=document.createElement('input');
+
+    date.value=d.date;
+
+    date.onchange=()=>{
+      d.date=date.value;
+      draw();
+    };
+
+    td.append(date);
+    tr.append(td);
+
+    people.forEach((p,pi)=>{
+      const td=document.createElement('td');
+      const n=document.createElement('input');
+
+      n.type='number';
+      n.min='0';
+      n.value=d.v[pi]||0;
+
+      n.onchange=()=>{
+        d.v[pi]=Math.max(0,Number(n.value)||0);
+        draw();
+      };
+
+      td.append(n);
+      tr.append(td);
+    });
+
+    const td2=document.createElement('td');
+    const del=document.createElement('button');
+
+    del.textContent='✕';
+
+    del.onclick=()=>{
+      if(dates.length<=2){
+        alert('Garde au moins deux dates.');
+        return;
+      }
+
+      dates.splice(ri,1);
+      pos=0;
+      renderTable();
+      draw();
+    };
+
+    td2.append(del);
+    tr.append(td2);
+
+    t.append(tr);
+  });
+}
+
+function render(){
+  renderPeople();
+  renderTable();
+  draw();
+}
+
+function state(){
+  if(dates.length<2){
+    return {date:dates[0]?.date||'',items:[]};
+  }
+
+  const x=pos*(dates.length-1);
+  const k=Math.min(dates.length-2,Math.floor(x));
+  const rawT=x-k;
+  const t=ease(rawT);
+
+  function rankAt(values){
+    const order=people.map((p,i)=>({
+      i,
+      value:Number(values[i])||0
+    })).sort((a,b)=>{
+      return b.value-a.value||a.i-b.i;
+    });
+
+    const ranks=[];
+
+    order.forEach((item,rank)=>{
+      ranks[item.i]=rank;
+    });
+
+    return ranks;
+  }
+
+  const rankA=rankAt(dates[k].v);
+  const rankB=rankAt(dates[k+1].v);
+
+  const items=people.map((p,i)=>{
+    const valueA=Number(dates[k].v[i])||0;
+    const valueB=Number(dates[k+1].v[i])||0;
+
+    return {
+      id:p.id,
+      name:p.name,
+      hue:p.hue,
+      value:valueA*(1-t)+valueB*t,
+      rank:rankA[i]*(1-t)+rankB[i]*t,
+      i
+    };
+  });
+
+  items.sort((a,b)=>{
+    return a.rank-b.rank||b.value-a.value;
+  });
+
+  return {
+    date:rawT<0.5?dates[k].date:dates[k+1].date,
+    items
+  };
+}
+
+function round(x,y,w,h,r){
+  ctx.beginPath();
+
+  if(ctx.roundRect){
+    ctx.roundRect(x,y,w,h,r);
+  }else{
+    ctx.moveTo(x+r,y);
+    ctx.lineTo(x+w-r,y);
+    ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);
+    ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    ctx.lineTo(x+r,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+    ctx.lineTo(x,y+r);
+    ctx.quadraticCurveTo(x,y,x+r,y);
+  }
+
+  ctx.fill();
+}
+
+function drawAvatar(personId,y,radius){
+  const img=avatarImage(personId);
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(75,y,radius,0,Math.PI*2);
+  ctx.clip();
+
+  if(img&&img.complete&&img.naturalWidth>0){
+    ctx.drawImage(
+      img,
+      75-radius,
+      y-radius,
+      radius*2,
+      radius*2
+    );
+  }else{
+    ctx.fillStyle='#39465e';
+    ctx.fillRect(75-radius,y-radius,radius*2,radius*2);
+  }
+
+  ctx.restore();
+}
+
+function draw(){
+  const W=cv.width;
+  const H=cv.height;
+
+  ctx.clearRect(0,0,W,H);
+
+  const bg=ctx.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#1b263a');
+  bg.addColorStop(1,'#0b1019');
+
+  ctx.fillStyle=bg;
+  ctx.fillRect(0,0,W,H);
+
+  const s=state();
+
+  const limit=Number($('limit').value);
+  const visible=Math.min(people.length,limit);
+
+  const list=s.items.filter(it=>it.rank<visible);
+
+  const max=Math.max(
+    1,
+    ...list.map(x=>x.value)
+  )*1.12;
+
+  ctx.fillStyle='white';
+  ctx.font='bold 43px system-ui';
+  ctx.fillText('CLASSEMENT',55,70);
+
+  ctx.fillStyle='#b8c2d5';
+  ctx.font='23px system-ui';
+  ctx.fillText(s.date,58,108);
+
+  const y0=145;
+  const available=H-180;
+  const gap=8;
+  const rh=Math.min(
+    48,
+    (available-gap*Math.max(0,visible-1))/Math.max(1,visible)
+  );
+  const step=rh+gap;
+
+  const bx=340;
+  const bw=780;
+
+  list.forEach(it=>{
+    const y=y0+it.rank*step;
+    const centerY=y+rh/2;
+
+    const w=Math.max(3,bw*it.value/max);
+
+    ctx.fillStyle='#29364b';
+    round(bx,y,bw,rh,9);
+
+    const gr=ctx.createLinearGradient(bx,y,bx+w,y+rh);
+
+    gr.addColorStop(
+      0,
+      `hsl(${it.hue} 80% 62%)`
+    );
+
+    gr.addColorStop(
+      1,
+      `hsl(${(it.hue+20)%360} 82% 45%)`
+    );
+
+    ctx.fillStyle=gr;
+    round(bx,y,w,rh,9);
+
+    drawAvatar(
+      it.id,
+      centerY,
+      Math.min(22,rh/2)
+    );
+
+    ctx.fillStyle='white';
+    ctx.font='bold 22px system-ui';
+    ctx.textAlign='left';
+
+    ctx.fillText(
+      it.name,
+      112,
+      centerY+8
+    );
+
+    ctx.textAlign='right';
+
+    ctx.fillText(
+      Math.round(it.value).toLocaleString('fr-FR'),
+      Math.min(W-40,bx+w+65),
+      centerY+8
+    );
+
+    ctx.textAlign='left';
+    ctx.fillStyle='#b7c1d3';
+    ctx.font='17px system-ui';
+
+    ctx.fillText(
+      '#'+(Math.round(it.rank)+1),
+      bx-48,
+      centerY+6
+    );
+  });
+
+  ctx.textAlign='left';
+
+  $('dateLabel').textContent=
+    'Date : '+s.date+' · '+Math.round(pos*100)+' %';
+
+  $('seek').value=Math.round(pos*1000);
+}
+
+function stop(){
+  playing=false;
+  cancelAnimationFrame(raf);
+  $('play').textContent='▶ Lire';
+}
+
+function tick(ts){
+  if(!playing)return;
+
+  if(!last)last=ts;
+
+  const delta=ts-last;
+  last=ts;
+
+  pos+=delta*Number($('speed').value)/TOTAL_DURATION;
+
+  if(pos>=1){
+    pos=1;
+    stop();
+  }
+
+  draw();
+
+  if(playing){
+    raf=requestAnimationFrame(tick);
+  }
+}
+
+$('play').onclick=()=>{
+  if(playing){
+    stop();
+    return;
+  }
+
+  if(pos>=1)pos=0;
+
+  playing=true;
+  last=0;
+
+  $('play').textContent='Ⅱ Pause';
+
+  raf=requestAnimationFrame(tick);
+};
+
+$('restart').onclick=()=>{
+  stop();
+  pos=0;
+  draw();
+};
+
+$('seek').oninput=()=>{
+  stop();
+  pos=Number($('seek').value)/1000;
+  draw();
+};
+
+$('addPerson').onclick=()=>{
+  const id=nextPersonId++;
+
+  people.push({
+    id,
+    name:'Nouveau Scratcher',
+    hue:hueFromId(id)
+  });
+
+  dates.forEach(d=>d.v.push(0));
+
+  render();
+};
+
+$('addDate').onclick=()=>{
+  dates.push({
+    date:'Nouvelle date',
+    v:people.map(()=>0)
+  });
+
+  renderTable();
+  draw();
+};
+
+$('sample').onclick=reset;
+$('limit').onchange=draw;
+
+$('csv').onchange=async e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+
+  try{
+    const lines=(await f.text()).trim().split(/\r?\n/);
+
+    function splitCSV(line){
+      const result=[];
+      let current='';
+      let quoted=false;
+
+      for(let i=0;i<line.length;i++){
+        const c=line[i];
+
+        if(c==='"'){
+          if(quoted&&line[i+1]==='"'){
+            current+='"';
+            i++;
+          }else{
+            quoted=!quoted;
+          }
+        }else if(c===','&&!quoted){
+          result.push(current.trim());
+          current='';
+        }else{
+          current+=c;
+        }
+      }
+
+      result.push(current.trim());
+      return result;
+    }
+
+    const head=splitCSV(lines[0]);
+
+    people=head.slice(1).map(name=>{
+      const id=nextPersonId++;
+
+      return {
+        id,
+        name:name||'Scratcher',
+        hue:hueFromId(id)
+      };
+    });
+
+    dates=lines.slice(1).filter(Boolean).map(line=>{
+      const a=splitCSV(line);
+
+      return {
+        date:a[0]||'Date inconnue',
+        v:people.map((_,i)=>{
+          return Math.max(0,Number(a[i+1])||0);
+        })
+      };
+    });
+
+    if(dates.length<2){
+      throw new Error('Il faut au moins deux dates.');
+    }
+
+    avatars={};
+    imageCache={};
+    pos=0;
+
+    render();
+
+    $('status').textContent='CSV importé.';
+  }catch(err){
+    alert('CSV invalide : '+err.message);
+  }
+
+  e.target.value='';
+};
+
+$('save').onclick=()=>{
+  const blob=new Blob([
+    JSON.stringify({
+      people,
+      dates,
+      avatars,
+      nextPersonId
+    })
+  ],{
+    type:'application/json'
+  });
+
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+
+  a.href=url;
+  a.download='snoupi-bar-race.json';
+  a.click();
+
+  URL.revokeObjectURL(url);
+
+  $('status').textContent='Projet sauvegardé.';
+};
+
+$('open').onchange=async e=>{
+  const f=e.target.files[0];
+  if(!f)return;
+
+  try{
+    const d=JSON.parse(await f.text());
+
+    if(!Array.isArray(d.people)||!Array.isArray(d.dates)){
+      throw new Error('Format invalide');
+    }
+
+    people=d.people.map((p,i)=>{
+      const id=p.id||i+1;
+
+      return {
+        id,
+        name:p.name||'Scratcher',
+        hue:p.hue??hueFromId(id)
+      };
+    });
+
+    dates=d.dates.map(date=>({
+      date:date.date,
+      v:people.map((_,i)=>Math.max(0,Number(date.v[i])||0))
+    }));
+
+    avatars=d.avatars||{};
+    imageCache={};
+
+    nextPersonId=Math.max(
+      d.nextPersonId||1,
+      ...people.map(p=>p.id+1)
+    );
+
+    pos=0;
+    stop();
+    render();
+
+    $('status').textContent='Projet ouvert.';
+  }catch(err){
+    alert('Fichier projet invalide.');
+  }
+
+  e.target.value='';
+};
+
+$('export').onclick=()=>{
+  if(!cv.captureStream||!window.MediaRecorder){
+    alert('Export vidéo non pris en charge ici. Essaie Chrome.');
+    return;
+  }
+
+  stop();
+  pos=0;
+
+  const stream=cv.captureStream(30);
+
+  const mime=
+    MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+    ?'video/webm;codecs=vp9'
+    :'video/webm';
+
+  let rec;
+
+  try{
+    rec=new MediaRecorder(stream,{mimeType:mime});
+  }catch(e){
+    alert('Enregistrement indisponible.');
+    return;
+  }
+
+  const chunks=[];
+
+  rec.ondataavailable=e=>{
+    if(e.data.size)chunks.push(e.data);
+  };
+
+  rec.onstop=()=>{
+    const blob=new Blob(chunks,{type:'video/webm'});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+
+    a.href=url;
+    a.download='snoupi-bar-race.webm';
+    a.click();
+
+    setTimeout(()=>URL.revokeObjectURL(url),4000);
+
+    stream.getTracks().forEach(t=>t.stop());
+
+    $('status').textContent='Vidéo exportée.';
+  };
+
+  rec.start();
+
+  let start=null;
+
+  function run(ts){
+    if(!start)start=ts;
+
+    pos=Math.min(
+      1,
+      (ts-start)*Number($('speed').value)/TOTAL_DURATION
+    );
+
+    draw();
+
+    if(pos>=1){
+      rec.stop();
+      return;
+    }
+
+    requestAnimationFrame(run);
+  }
+
+  requestAnimationFrame(run);
+
+  $('status').textContent='Enregistrement vidéo…';
+};
+
+reset();
+
+})();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js")
+      .catch(error => console.error("Service worker non enregistré :", error));
+  });
+}
+</script>
+
+</body>
+</html>
